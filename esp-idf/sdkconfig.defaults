@@ -1,0 +1,11 @@
+# bhpw app identity. Board hardware comes from the board straddle's
+# straddle.yaml `kconfig:` block; anything set here is layered last and would
+# override it, so keep this to app-wide, board-agnostic values.
+
+# Immutable project identity (s.sys.project; a mismatch factory-resets /state).
+CONFIG_SPANGAP_PROJECT_NAME="bhpw"
+
+# Compile the verbose log tier in, so `log <tag> verbose` has something to show.
+# Nothing is emitted by default: the ceiling is what may be printed,
+# `s.log.level` is what is.
+CONFIG_LOG_MAXIMUM_LEVEL_VERBOSE=y

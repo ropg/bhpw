@@ -1,0 +1,9 @@
+dependencies:
+  idf:
+    version: ">=5.5"
+
+  # Straddles (spangap-core/-net/-web, viewer) are NOT listed here: they come
+  # from straddle.yaml's `additional_installs:` and are staged at build time
+  # into staging/components/<short>/. Listing them here too would double-stage
+  # them under the manager's namespaced form and cause duplicate-symbol link
+  # errors.

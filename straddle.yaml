@@ -1,0 +1,201 @@
+# ropg/bhpw — the buildable that assembles the blind haptic pocket watch image:
+# the spangap web UI (Wi-Fi, HTTPS, WebRTC), the viewer, the haptic driver, the
+# hour told on a button click (main/bhpw_watch.cpp) with its Watch settings
+# pane, and for now the haptic-test app.
+#
+# The prototype is a XIAO ESP32-S3 Plus on the Seeed XIAO expansion board v1.2:
+#   spangap build ropg/bhpw --with spangap/hw-xiao-extbrd-1-2
+schema_version: 1
+name: ropg/bhpw
+prefix: bhpw
+version: 0.0.0
+# Firmware identity (immutable; exposed read-only to the browser as fw.*).
+stub: bhpw
+display_name: Haptic pocket watch
+banner: Tells the time by touch.
+default_hostname: bhpw
+# Its catalogues live in the workspace's bhpw-builds/.
+project: bhpw
+firmware: esp-idf
+browser: web-interface
+platforms: [idf]
+requires:
+  - spangap/haptic
+additional_installs:
+  - spangap/spangap-net
+  - spangap/spangap-web
+  - spangap/viewer
+  - spangap/haptic-test
+# BhpwWatch tells the hour on a click of the board's button and the minutes on
+# a double click, the way the Watch pane below sets it up, and answers the
+# pane's "Try it" form.
+services:
+  - { class: BhpwWatch, header: bhpw_watch.h }
+kconfig:
+  # The Pimoroni DRV2605L Linear Actuator Haptic Breakout (PIM452) is cabled to
+  # the expansion board's I2C connector, so it shares SDA D4 (GPIO 5) and SCL D5
+  # (GPIO 6) with the board's OLED and RTC. The board brings that bus up on
+  # controller 0; the haptic driver adopts it. Its actuator is an AAC ELV1411A:
+  # 2.0 V RMS rated, 150 Hz resonance by the vendors' figures (one lists 235 Hz;
+  # `haptic` reports what the chip measures).
+  - CONFIG_HAPTIC_I2C_SDA_PIN=5
+  - CONFIG_HAPTIC_I2C_SCL_PIN=6
+  - CONFIG_HAPTIC_I2C_PORT=0
+  - CONFIG_HAPTIC_LRA_RATED_MV=2000
+  - CONFIG_HAPTIC_LRA_CLAMP_MV=3000
+  - CONFIG_HAPTIC_LRA_HZ=150
+settings:
+  - at:
+      - { id: watch, label: "Watch", order: 5 }
+    rows:
+      - title: "Watch"
+      - caption: "A click of the button tells the hour, a double click the minutes: the tens effect once per ten, a pause, then the units effect once per unit. Intervals are from the start of one effect to the start of the next."
+      - heading: "Tens"
+      - dropdown:
+          label: "Effect"
+          key: s.bhpw.tens_effect
+          default: 47
+          searchable: true
+          # The DRV2605L effect library, as TI's datasheet lists it.
+          options: &effects
+            - { v: 1, l: "1  Strong Click - 100%" }
+            - { v: 2, l: "2  Strong Click - 60%" }
+            - { v: 3, l: "3  Strong Click - 30%" }
+            - { v: 4, l: "4  Sharp Click - 100%" }
+            - { v: 5, l: "5  Sharp Click - 60%" }
+            - { v: 6, l: "6  Sharp Click - 30%" }
+            - { v: 7, l: "7  Soft Bump - 100%" }
+            - { v: 8, l: "8  Soft Bump - 60%" }
+            - { v: 9, l: "9  Soft Bump - 30%" }
+            - { v: 10, l: "10  Double Click - 100%" }
+            - { v: 11, l: "11  Double Click - 60%" }
+            - { v: 12, l: "12  Triple Click - 100%" }
+            - { v: 13, l: "13  Soft Fuzz - 60%" }
+            - { v: 14, l: "14  Strong Buzz - 100%" }
+            - { v: 15, l: "15  750 ms Alert 100%" }
+            - { v: 16, l: "16  1000 ms Alert 100%" }
+            - { v: 17, l: "17  Strong Click 1 - 100%" }
+            - { v: 18, l: "18  Strong Click 2 - 80%" }
+            - { v: 19, l: "19  Strong Click 3 - 60%" }
+            - { v: 20, l: "20  Strong Click 4 - 30%" }
+            - { v: 21, l: "21  Medium Click 1 - 100%" }
+            - { v: 22, l: "22  Medium Click 2 - 80%" }
+            - { v: 23, l: "23  Medium Click 3 - 60%" }
+            - { v: 24, l: "24  Sharp Tick 1 - 100%" }
+            - { v: 25, l: "25  Sharp Tick 2 - 80%" }
+            - { v: 26, l: "26  Sharp Tick 3 - 60%" }
+            - { v: 27, l: "27  Short Double Click Strong 1 - 100%" }
+            - { v: 28, l: "28  Short Double Click Strong 2 - 80%" }
+            - { v: 29, l: "29  Short Double Click Strong 3 - 60%" }
+            - { v: 30, l: "30  Short Double Click Strong 4 - 30%" }
+            - { v: 31, l: "31  Short Double Click Medium 1 - 100%" }
+            - { v: 32, l: "32  Short Double Click Medium 2 - 80%" }
+            - { v: 33, l: "33  Short Double Click Medium 3 - 60%" }
+            - { v: 34, l: "34  Short Double Sharp Tick 1 - 100%" }
+            - { v: 35, l: "35  Short Double Sharp Tick 2 - 80%" }
+            - { v: 36, l: "36  Short Double Sharp Tick 3 - 60%" }
+            - { v: 37, l: "37  Long Double Sharp Click Strong 1 - 100%" }
+            - { v: 38, l: "38  Long Double Sharp Click Strong 2 - 80%" }
+            - { v: 39, l: "39  Long Double Sharp Click Strong 3 - 60%" }
+            - { v: 40, l: "40  Long Double Sharp Click Strong 4 - 30%" }
+            - { v: 41, l: "41  Long Double Sharp Click Medium 1 - 100%" }
+            - { v: 42, l: "42  Long Double Sharp Click Medium 2 - 80%" }
+            - { v: 43, l: "43  Long Double Sharp Click Medium 3 - 60%" }
+            - { v: 44, l: "44  Long Double Sharp Tick 1 - 100%" }
+            - { v: 45, l: "45  Long Double Sharp Tick 2 - 80%" }
+            - { v: 46, l: "46  Long Double Sharp Tick 3 - 60%" }
+            - { v: 47, l: "47  Buzz 1 - 100%" }
+            - { v: 48, l: "48  Buzz 2 - 80%" }
+            - { v: 49, l: "49  Buzz 3 - 60%" }
+            - { v: 50, l: "50  Buzz 4 - 40%" }
+            - { v: 51, l: "51  Buzz 5 - 20%" }
+            - { v: 52, l: "52  Pulsing Strong 1 - 100%" }
+            - { v: 53, l: "53  Pulsing Strong 2 - 60%" }
+            - { v: 54, l: "54  Pulsing Medium 1 - 100%" }
+            - { v: 55, l: "55  Pulsing Medium 2 - 60%" }
+            - { v: 56, l: "56  Pulsing Sharp 1 - 100%" }
+            - { v: 57, l: "57  Pulsing Sharp 2 - 60%" }
+            - { v: 58, l: "58  Transition Click 1 - 100%" }
+            - { v: 59, l: "59  Transition Click 2 - 80%" }
+            - { v: 60, l: "60  Transition Click 3 - 60%" }
+            - { v: 61, l: "61  Transition Click 4 - 40%" }
+            - { v: 62, l: "62  Transition Click 5 - 20%" }
+            - { v: 63, l: "63  Transition Click 6 - 10%" }
+            - { v: 64, l: "64  Transition Hum 1 - 100%" }
+            - { v: 65, l: "65  Transition Hum 2 - 80%" }
+            - { v: 66, l: "66  Transition Hum 3 - 60%" }
+            - { v: 67, l: "67  Transition Hum 4 - 40%" }
+            - { v: 68, l: "68  Transition Hum 5 - 20%" }
+            - { v: 69, l: "69  Transition Hum 6 - 10%" }
+            - { v: 70, l: "70  Transition Ramp Down Long Smooth 1 - 100 to 0%" }
+            - { v: 71, l: "71  Transition Ramp Down Long Smooth 2 - 100 to 0%" }
+            - { v: 72, l: "72  Transition Ramp Down Medium Smooth 1 - 100 to 0%" }
+            - { v: 73, l: "73  Transition Ramp Down Medium Smooth 2 - 100 to 0%" }
+            - { v: 74, l: "74  Transition Ramp Down Short Smooth 1 - 100 to 0%" }
+            - { v: 75, l: "75  Transition Ramp Down Short Smooth 2 - 100 to 0%" }
+            - { v: 76, l: "76  Transition Ramp Down Long Sharp 1 - 100 to 0%" }
+            - { v: 77, l: "77  Transition Ramp Down Long Sharp 2 - 100 to 0%" }
+            - { v: 78, l: "78  Transition Ramp Down Medium Sharp 1 - 100 to 0%" }
+            - { v: 79, l: "79  Transition Ramp Down Medium Sharp 2 - 100 to 0%" }
+            - { v: 80, l: "80  Transition Ramp Down Short Sharp 1 - 100 to 0%" }
+            - { v: 81, l: "81  Transition Ramp Down Short Sharp 2 - 100 to 0%" }
+            - { v: 82, l: "82  Transition Ramp Up Long Smooth 1 - 0 to 100%" }
+            - { v: 83, l: "83  Transition Ramp Up Long Smooth 2 - 0 to 100%" }
+            - { v: 84, l: "84  Transition Ramp Up Medium Smooth 1 - 0 to 100%" }
+            - { v: 85, l: "85  Transition Ramp Up Medium Smooth 2 - 0 to 100%" }
+            - { v: 86, l: "86  Transition Ramp Up Short Smooth 1 - 0 to 100%" }
+            - { v: 87, l: "87  Transition Ramp Up Short Smooth 2 - 0 to 100%" }
+            - { v: 88, l: "88  Transition Ramp Up Long Sharp 1 - 0 to 100%" }
+            - { v: 89, l: "89  Transition Ramp Up Long Sharp 2 - 0 to 100%" }
+            - { v: 90, l: "90  Transition Ramp Up Medium Sharp 1 - 0 to 100%" }
+            - { v: 91, l: "91  Transition Ramp Up Medium Sharp 2 - 0 to 100%" }
+            - { v: 92, l: "92  Transition Ramp Up Short Sharp 1 - 0 to 100%" }
+            - { v: 93, l: "93  Transition Ramp Up Short Sharp 2 - 0 to 100%" }
+            - { v: 94, l: "94  Transition Ramp Down Long Smooth 1 - 50 to 0%" }
+            - { v: 95, l: "95  Transition Ramp Down Long Smooth 2 - 50 to 0%" }
+            - { v: 96, l: "96  Transition Ramp Down Medium Smooth 1 - 50 to 0%" }
+            - { v: 97, l: "97  Transition Ramp Down Medium Smooth 2 - 50 to 0%" }
+            - { v: 98, l: "98  Transition Ramp Down Short Smooth 1 - 50 to 0%" }
+            - { v: 99, l: "99  Transition Ramp Down Short Smooth 2 - 50 to 0%" }
+            - { v: 100, l: "100  Transition Ramp Down Long Sharp 1 - 50 to 0%" }
+            - { v: 101, l: "101  Transition Ramp Down Long Sharp 2 - 50 to 0%" }
+            - { v: 102, l: "102  Transition Ramp Down Medium Sharp 1 - 50 to 0%" }
+            - { v: 103, l: "103  Transition Ramp Down Medium Sharp 2 - 50 to 0%" }
+            - { v: 104, l: "104  Transition Ramp Down Short Sharp 1 - 50 to 0%" }
+            - { v: 105, l: "105  Transition Ramp Down Short Sharp 2 - 50 to 0%" }
+            - { v: 106, l: "106  Transition Ramp Up Long Smooth 1 - 0 to 50%" }
+            - { v: 107, l: "107  Transition Ramp Up Long Smooth 2 - 0 to 50%" }
+            - { v: 108, l: "108  Transition Ramp Up Medium Smooth 1 - 0 to 50%" }
+            - { v: 109, l: "109  Transition Ramp Up Medium Smooth 2 - 0 to 50%" }
+            - { v: 110, l: "110  Transition Ramp Up Short Smooth 1 - 0 to 50%" }
+            - { v: 111, l: "111  Transition Ramp Up Short Smooth 2 - 0 to 50%" }
+            - { v: 112, l: "112  Transition Ramp Up Long Sharp 1 - 0 to 50%" }
+            - { v: 113, l: "113  Transition Ramp Up Long Sharp 2 - 0 to 50%" }
+            - { v: 114, l: "114  Transition Ramp Up Medium Sharp 1 - 0 to 50%" }
+            - { v: 115, l: "115  Transition Ramp Up Medium Sharp 2 - 0 to 50%" }
+            - { v: 116, l: "116  Transition Ramp Up Short Sharp 1 - 0 to 50%" }
+            - { v: 117, l: "117  Transition Ramp Up Short Sharp 2 - 0 to 50%" }
+            - { v: 118, l: "118  Long buzz for programmatic stopping - 100%" }
+            - { v: 119, l: "119  Smooth Hum 1 (No kick or brake pulse) - 50%" }
+            - { v: 120, l: "120  Smooth Hum 2 (No kick or brake pulse) - 40%" }
+            - { v: 121, l: "121  Smooth Hum 3 (No kick or brake pulse) - 30%" }
+            - { v: 122, l: "122  Smooth Hum 4 (No kick or brake pulse) - 20%" }
+            - { v: 123, l: "123  Smooth Hum 5 (No kick or brake pulse) - 10%" }
+      - integer: { label: "Interval", key: s.bhpw.tens_ms, default: 600, min: 50, max: 5000, step: 50, buttons: true, unit: "ms" }
+      - heading: "Units"
+      - dropdown: { label: "Effect", key: s.bhpw.units_effect, default: 1, searchable: true, options: *effects }
+      - integer: { label: "Interval", key: s.bhpw.units_ms, default: 400, min: 50, max: 5000, step: 50, buttons: true, unit: "ms" }
+      - integer: { label: "First five", key: s.bhpw.five_ms, default: 200, min: 0, max: 5000, step: 50, buttons: true, unit: "ms" }
+      - caption: "With 5 to 9 units, the spacing of the first five, so five can be counted at once. 0 = the units interval."
+      - heading: "Between tens and units"
+      - integer: { label: "Pause", key: s.bhpw.gap_ms, default: 1000, min: 0, max: 5000, step: 50, buttons: true, unit: "ms" }
+      - heading: "Try it"
+      - button:
+          label: "Play a number"
+          do:
+            form:
+              title: "Try it"
+              submit: "Play"
+              cmd: bhpw.try
+              fields:
+                - integer: { label: "Number", field: n, min: 0, max: 99 }
