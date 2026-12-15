@@ -27,6 +27,7 @@ endif()
 idf_component_register(
     SRCS
         "bhpw_watch.cpp"
+        "bhpw_display.cpp"
         ${_INIT_DISPATCH}
         ${SPANGAP_CONDITIONAL_SRCS}
     INCLUDE_DIRS "." ${SPANGAP_CONDITIONAL_INCLUDE_DIRS}

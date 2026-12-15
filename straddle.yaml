@@ -21,6 +21,9 @@ browser: web-interface
 platforms: [idf]
 requires:
   - spangap/haptic
+  # BhpwDisplay reads the RTC chip and draws on the OLED.
+  - spangap/rtc
+  - spangap/tinylcd
 additional_installs:
   - spangap/spangap-net
   - spangap/spangap-web
@@ -31,7 +34,12 @@ additional_installs:
 # pane's "Try it" form.
 services:
   - { class: BhpwWatch, header: bhpw_watch.h }
+  # BhpwDisplay shows the RTC chip's time and the system clock on the OLED.
+  - { class: BhpwDisplay, header: bhpw_display.h }
 kconfig:
+  # The OLED is the firmware's own: no status pages, and the board's button,
+  # which tinylcd would otherwise take for paging, stays the watch's.
+  - CONFIG_TINYLCD_CANVAS=y
   # The Pimoroni DRV2605L Linear Actuator Haptic Breakout (PIM452) is cabled to
   # the expansion board's I2C connector, so it shares SDA D4 (GPIO 5) and SCL D5
   # (GPIO 6) with the board's OLED and RTC. The board brings that bus up on
