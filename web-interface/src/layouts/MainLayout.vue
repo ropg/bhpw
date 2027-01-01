@@ -129,7 +129,6 @@ watchEffect(() => { document.title = tabTitle.value })
 
 /* ── Single-session state (BUSY / kicked) ── */
 const session = getSession()
-const sessionState = ref<SessionState>(session.state)
 let sessionUnsub: (() => void) | null = null
 
 /* A reconnect (page reload, dropped link) can briefly land on BUSY: the
@@ -137,9 +136,14 @@ let sessionUnsub: (() => void) | null = null
  * the new connect as a second session. That clears itself within a beat as
  * the stale slot is reclaimed. Only surface the blocker if we're STILL busy
  * after this settle window, so a transient reject never flashes the overlay.
- * A takeover ('kicked') is deliberate — no race — so it shows immediately. */
+ * A takeover ('kicked') is deliberate — no race — so it shows immediately.
+ *
+ * Once up, the blocker stays up until the session is actually connected (or
+ * closed, or sent to login). The attempts in between — a retry after a reject
+ * that arrived without its 4409, a Take over or Resume in flight — pass through
+ * 'connecting' and 'error', and the box does not blink off for each of them. */
 const BUSY_SETTLE_MS = 1200
-const busyShown = ref(false)
+const blocker = ref<'busy' | 'kicked' | null>(null)
 let busyTimer: ReturnType<typeof setTimeout> | null = null
 
 function clearBusyTimer() {
@@ -147,31 +151,33 @@ function clearBusyTimer() {
 }
 
 function onSessionState(s: SessionState) {
-  sessionState.value = s
   if (s === 'busy') {
-    if (!busyShown.value && !busyTimer) {
-      busyTimer = setTimeout(() => { busyTimer = null; busyShown.value = true }, BUSY_SETTLE_MS)
+    if (blocker.value === 'kicked') blocker.value = 'busy'
+    else if (blocker.value !== 'busy' && !busyTimer) {
+      busyTimer = setTimeout(() => { busyTimer = null; blocker.value = 'busy' }, BUSY_SETTLE_MS)
     }
-  } else {
+  } else if (s === 'kicked') {
     clearBusyTimer()
-    busyShown.value = false
+    blocker.value = 'kicked'
+  } else if (s === 'connected' || s === 'idle' || s === 'auth') {
+    clearBusyTimer()
+    blocker.value = null
   }
 }
 
-const sessionBlocked = computed(() => busyShown.value || sessionState.value === 'kicked')
+const sessionBlocked = computed(() => blocker.value !== null)
 const blockerTitle = computed(() =>
-  sessionState.value === 'busy' ? 'Device busy' : 'Session ended')
-const blockerBody = computed(() => sessionState.value === 'busy'
+  blocker.value === 'busy' ? 'Device busy' : 'Session ended')
+const blockerBody = computed(() => blocker.value === 'busy'
   ? 'Another session is active. Taking over will end the other session.'
   : 'Another session took over this device.')
 const blockerAction = computed(() =>
-  sessionState.value === 'busy' ? 'Take over' : 'Resume')
+  blocker.value === 'busy' ? 'Take over' : 'Resume')
 
 function onSessionAction() {
   /* Busy: force-evict the other session. Kicked: retry without force
      (may land back on BUSY if the new occupant is still there). */
-  const force = sessionState.value === 'busy'
-  session.connect({ force })
+  session.connect({ force: blocker.value === 'busy' })
 }
 
 onMounted(async () => {
